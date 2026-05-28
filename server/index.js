@@ -110,18 +110,20 @@ app.use((err, req, res, next) => {
 });
 
 // ── Start Server ──
-app.listen(PORT, () => {
-  console.log(`
-  ╔══════════════════════════════════════╗
-  ║     NexusVault Server Running        ║
-  ║     http://localhost:${PORT}            ║
-  ║     Mode: ${usingDemo ? 'DEMO (in-memory)' : 'Production'}       ║
-  ╚══════════════════════════════════════╝
-  `);
-  if (usingDemo) {
-    console.log('  📧 Demo Login: demo@nexusvault.io / demo1234');
-    console.log('  💰 Starting balance: $100,000.00\n');
-  }
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`
+    ╔══════════════════════════════════════╗
+    ║     NexusVault Server Running        ║
+    ║     http://localhost:${PORT}            ║
+    ║     Mode: ${usingDemo ? 'DEMO (in-memory)' : 'Production'}       ║
+    ╚══════════════════════════════════════╝
+    `);
+    if (usingDemo) {
+      console.log('  📧 Demo Login: demo@nexusvault.io / demo1234');
+      console.log('  💰 Starting balance: $100,000.00\n');
+    }
+  });
+}
 
 export default app;
