@@ -320,6 +320,52 @@ const WininvestAPI = (() => {
   }
 
   /**
+   * Send a password reset email
+   */
+  async function resetPassword(email) {
+    const cfg = await init();
+    if (cfg.usingDemo) {
+      return { success: true, message: 'Password recovery email sent (mocked)' };
+    } else {
+      if (!supabaseClient) throw new Error('Supabase client not initialized');
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + '/reset-password.html'
+      });
+      if (error) throw error;
+      return { success: true };
+    }
+  }
+
+  /**
+   * Update the user's password (using active recovery session or logged-in state)
+   */
+  async function updatePassword(newPassword) {
+    const cfg = await init();
+    if (cfg.usingDemo) {
+      return { success: true };
+    } else {
+      if (!supabaseClient) throw new Error('Supabase client not initialized');
+      const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      return { success: true };
+    }
+  }
+
+  /**
+   * Check if there is an active password recovery session
+   */
+  async function hasRecoverySession() {
+    const cfg = await init();
+    if (cfg.usingDemo) {
+      return true;
+    } else {
+      if (!supabaseClient) return false;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      return !!session;
+    }
+  }
+
+  /**
    * Get stored user info
    */
   function getUser() {
@@ -345,6 +391,9 @@ const WininvestAPI = (() => {
     checkAuth,
     getUser,
     refreshAccessToken,
+    resetPassword,
+    updatePassword,
+    hasRecoverySession,
     init
   };
 })();

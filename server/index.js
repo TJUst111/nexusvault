@@ -83,7 +83,7 @@ app.use(express.static(ROOT, {
 }));
 
 // ── SPA Fallback for HTML pages ──
-const htmlPages = ['index', 'login', 'register', 'dashboard'];
+const htmlPages = ['index', 'login', 'register', 'dashboard', 'reset-password'];
 htmlPages.forEach(page => {
   app.get(`/${page}`, (req, res) => {
     res.sendFile(path.join(ROOT, `${page}.html`));

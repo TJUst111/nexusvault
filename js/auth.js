@@ -279,4 +279,68 @@
     });
   });
 
+  // ── Password Recovery Modal ──
+  document.addEventListener('DOMContentLoaded', () => {
+    const forgotLink = document.querySelector('.forgot-link');
+    const modal = document.getElementById('recovery-modal');
+    const cancelBtn = document.getElementById('recovery-cancel-btn');
+    const form = document.getElementById('recovery-form');
+
+    if (forgotLink && modal && cancelBtn && form) {
+      forgotLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        modal.style.display = 'flex';
+        setTimeout(() => {
+          modal.style.opacity = '1';
+        }, 10);
+      });
+
+      const closeModal = () => {
+        modal.style.opacity = '0';
+        setTimeout(() => {
+          modal.style.display = 'none';
+          document.getElementById('recovery-email').value = '';
+          document.getElementById('recovery-email-error').style.display = 'none';
+        }, 300);
+      };
+
+      cancelBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const emailInput = document.getElementById('recovery-email');
+        const email = emailInput.value.trim();
+        const errorSpan = document.getElementById('recovery-email-error');
+        const submitBtn = document.getElementById('recovery-submit-btn');
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          errorSpan.style.display = 'block';
+          return;
+        } else {
+          errorSpan.style.display = 'none';
+        }
+
+        submitBtn.disabled = true;
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = 'Sending...';
+
+        try {
+          const result = await WininvestAPI.resetPassword(email);
+          if (result.success) {
+            showMessage('Recovery email sent! Please check your inbox.', 'success');
+            closeModal();
+          }
+        } catch (err) {
+          showMessage(err.message || 'Failed to send recovery email. Please try again.', 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+        }
+      });
+    }
+  });
+
 })();

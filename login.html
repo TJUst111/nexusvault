@@ -124,6 +124,28 @@
   <!-- Message Toast -->
   <div id="auth-message"></div>
 
+  <!-- Modal for Password Recovery -->
+  <div class="modal-overlay" id="recovery-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(8,11,20,0.85); backdrop-filter:blur(4px); justify-content:center; align-items:center; z-index:1000; opacity:0; transition:opacity 0.3s ease;">
+    <div class="glass" style="max-width:400px; width:90%; padding:var(--space-6); border-radius:var(--radius-lg); border:1px solid rgba(0,245,255,0.15); box-shadow:0 0 20px rgba(0,245,255,0.1);">
+      <h3 style="font-family:var(--font-heading); color:#fff; font-size:var(--text-lg); margin-top:0; margin-bottom:var(--space-2)">Reset Password</h3>
+      <p style="color:var(--text-secondary); font-size:var(--text-sm); margin-bottom:var(--space-4)">Enter your email address and we'll send you a password recovery link.</p>
+      <form id="recovery-form" novalidate>
+        <div class="form-group" style="margin-bottom:var(--space-4)">
+          <label for="recovery-email">Email Address</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted)"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 4 10 8 10-8"/></svg>
+            <input type="email" id="recovery-email" class="form-input" placeholder="you@example.com" required style="width:100%; background:var(--bg-input); border:1px solid var(--border); padding:var(--space-3) var(--space-4) var(--space-3) 40px; border-radius:var(--radius-md); color:#fff">
+          </div>
+          <span class="form-error" id="recovery-email-error" style="color:var(--red); font-size:var(--text-xs); display:none; margin-top:var(--space-1)">Please enter a valid email</span>
+        </div>
+        <div style="display:flex; gap:var(--space-3); justify-content:flex-end">
+          <button type="button" class="btn-secondary" id="recovery-cancel-btn" style="background:transparent; border:1px solid var(--border); color:#fff; padding:var(--space-2) var(--space-4); border-radius:var(--radius-md); cursor:pointer">Cancel</button>
+          <button type="submit" class="btn-auth" id="recovery-submit-btn" style="padding:var(--space-2) var(--space-6); min-width:auto; margin:0">Send Link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Scripts -->
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
