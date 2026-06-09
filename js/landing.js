@@ -214,11 +214,11 @@
     }).join('');
 
     // Render sparklines
-    if (typeof NexusCharts !== 'undefined') {
+    if (typeof WininvestCharts !== 'undefined') {
       data.forEach(coin => {
         if (coin.sparkline_in_7d && coin.sparkline_in_7d.price) {
           const isPositive = coin.price_change_percentage_7d_in_currency >= 0;
-          NexusCharts.createSparkline(`spark-${coin.id}`, coin.sparkline_in_7d.price, isPositive);
+          WininvestCharts.createSparkline(`spark-${coin.id}`, coin.sparkline_in_7d.price, isPositive);
         }
       });
     }

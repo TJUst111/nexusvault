@@ -44,5 +44,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`\nNexora Dev Server → http://localhost:${PORT}\n`);
+  console.log(`\nWininvest Dev Server → http://localhost:${PORT}\n`);
 });

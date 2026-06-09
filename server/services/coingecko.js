@@ -1,7 +1,8 @@
 // ═══════════════════════════════════════
-// NexusVault — CoinGecko API Service (with CoinCap Fallback)
+// Wininvest — CoinGecko API Service (with CoinCap Fallback)
 // Handles caching, rate limiting, retries, and high-availability fallbacks
 // ═══════════════════════════════════════
+import { isStock, getStockDetail } from './stocks.js';
 
 const BASE_URL = 'https://api.coingecko.com/api/v3';
 const cache = new Map();
@@ -175,14 +176,46 @@ export async function searchCoins(query) {
  * Get simple prices for specific coin IDs
  */
 export async function getSimplePrices(coinIds) {
-  const ids = Array.isArray(coinIds) ? coinIds.join(',') : coinIds;
-  const url = `${BASE_URL}/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true&include_market_cap=true`;
-  try {
-    return await cachedFetch(url, `simple_${ids}`, CACHE_TTL.prices);
-  } catch (err) {
-    console.warn(`[API WARNING] CoinGecko simple price failed. Falling back to Binance for ${ids}. Error: ${err.message}`);
-    return await fetchSimplePricesFromBinance(coinIds);
+  const ids = Array.isArray(coinIds) ? coinIds : (coinIds ? coinIds.split(',') : []);
+  
+  const stockIds = ids.filter(id => isStock(id));
+  const cryptoIds = ids.filter(id => !isStock(id));
+  
+  let result = {};
+  
+  // 1. Fetch crypto prices if any
+  if (cryptoIds.length > 0) {
+    const cryptoIdsStr = cryptoIds.join(',');
+    const url = `${BASE_URL}/simple/price?ids=${cryptoIdsStr}&vs_currencies=usd&include_24hr_change=true&include_market_cap=true`;
+    try {
+      const cryptoPrices = await cachedFetch(url, `simple_${cryptoIdsStr}`, CACHE_TTL.prices);
+      result = { ...result, ...cryptoPrices };
+    } catch (err) {
+      console.warn(`[API WARNING] CoinGecko simple price failed. Falling back to Binance for ${cryptoIdsStr}. Error: ${err.message}`);
+      try {
+        const binancePrices = await fetchSimplePricesFromBinance(cryptoIds);
+        result = { ...result, ...binancePrices };
+      } catch (bErr) {
+        console.error('Binance fallback failed for simple prices:', bErr);
+      }
+    }
   }
+  
+  // 2. Fetch stock prices if any
+  if (stockIds.length > 0) {
+    stockIds.forEach(id => {
+      const stockDet = getStockDetail(id) || getStockDetail('stock_' + id.toLowerCase());
+      if (stockDet) {
+        result[id] = {
+          usd: stockDet.market_data.current_price.usd,
+          usd_24h_change: stockDet.market_data.price_change_percentage_24h,
+          usd_market_cap: stockDet.market_data.market_cap.usd
+        };
+      }
+    });
+  }
+  
+  return result;
 }
 
 /**

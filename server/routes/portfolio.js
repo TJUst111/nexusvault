@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — Portfolio Routes
+// Wininvest — Portfolio Routes
 // GET /api/portfolio
 // GET /api/portfolio/holdings
 // ═══════════════════════════════════════
@@ -8,6 +8,7 @@ import { requireAuth } from '../middleware/auth.js';
 import supabase from '../config/database.js';
 import { apiError, apiSuccess } from '../utils/helpers.js';
 import { getSimplePrices } from '../services/coingecko.js';
+import { accrueInterestForUser } from '../utils/interest.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -16,6 +17,7 @@ router.use(requireAuth);
 // Returns portfolio summary with live-calculated totals
 router.get('/', async (req, res) => {
   try {
+    await accrueInterestForUser(req.user.id);
     // Get portfolio record
     let { data: portfolio, error: portErr } = await supabase
       .from('portfolios')
@@ -100,6 +102,7 @@ router.get('/', async (req, res) => {
 // ── GET /api/portfolio/holdings ──
 router.get('/holdings', async (req, res) => {
   try {
+    await accrueInterestForUser(req.user.id);
     const { data: holdings, error } = await supabase
       .from('holdings')
       .select('*')

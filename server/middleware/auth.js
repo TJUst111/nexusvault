@@ -1,12 +1,12 @@
 // ═══════════════════════════════════════
-// NexusVault — JWT Authentication Middleware
+// Wininvest — JWT Authentication Middleware
 // ═══════════════════════════════════════
 import jwt from 'jsonwebtoken';
 import { apiError } from '../utils/helpers.js';
 import { supabase, usingDemo } from '../config/database.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'nexusvault-dev-secret-change-in-production';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'nexusvault-dev-refresh-secret-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET || 'wininvest-dev-secret-change-in-production';
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'wininvest-dev-refresh-secret-change-in-production';
 
 /**
  * Middleware: Verify JWT access token from Authorization header

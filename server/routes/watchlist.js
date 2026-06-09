@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — Watchlist Routes
+// Wininvest — Watchlist Routes
 // GET    /api/watchlist
 // POST   /api/watchlist
 // DELETE /api/watchlist/:assetId

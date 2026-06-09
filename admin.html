@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NexusVault — Admin Control Center</title>
+  <title>Wininvest — Admin Control Center</title>
   <!-- Google Fonts -->
   <link rel="stylesheet" href="css/variables.css">
   <!-- Anime.js -->
@@ -521,7 +521,7 @@
     <div class="lock-card glass">
       <div class="lock-logo">
         <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-        <span>NEXUSVAULT</span>
+        <span>WININVEST</span>
       </div>
       <h2 style="font-family: var(--font-heading); font-size: var(--text-lg); margin-bottom: var(--space-6);">ADMIN CONTROL PORTAL</h2>
       <form id="admin-login-form" onsubmit="handleAdminLogin(event)">
@@ -541,7 +541,7 @@
     <div class="sidebar">
       <div class="sidebar-header">
         <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-        <span>NEXUSVAULT</span>
+        <span>WININVEST</span>
       </div>
       
       <div class="nav-list">
@@ -606,7 +606,7 @@
         <div class="glass" style="padding: var(--space-6);">
           <h2 style="font-family: var(--font-heading); font-size: var(--text-lg); margin-bottom: var(--space-4); color: var(--cyan)">System Overview</h2>
           <p style="color: var(--text-secondary); margin-bottom: var(--space-6);">
-            Welcome to the NexusVault administrator command deck. Use the side navigation panel to manage user crypto deposit requests or modify payment gateway addresses. Ensure your environment variables are configured with your real Supabase settings before running this deck in production.
+            Welcome to the Wininvest administrator command deck. Use the side navigation panel to manage user crypto deposit requests or modify payment gateway addresses. Ensure your environment variables are configured with your real Supabase settings before running this deck in production.
           </p>
           <div style="display: flex; gap: var(--space-4); flex-wrap: wrap;">
             <button onclick="switchView('deposits')" class="btn-admin" style="width: auto; padding: var(--space-3) var(--space-6);">Review Pending Deposits</button>
@@ -670,7 +670,7 @@
 
     // Check if token exists in session
     window.onload = function() {
-      const savedKey = sessionStorage.getItem('nv_admin_key');
+      const savedKey = sessionStorage.getItem('wi_admin_key');
       if (savedKey) {
         adminToken = savedKey;
         authenticateToken(savedKey);
@@ -690,10 +690,10 @@
         
         if (result.error) {
           showToast(result.message || 'Authentication Failed', 'error');
-          sessionStorage.removeItem('nv_admin_key');
+          sessionStorage.removeItem('wi_admin_key');
         } else {
           adminToken = key;
-          sessionStorage.setItem('nv_admin_key', key);
+          sessionStorage.setItem('wi_admin_key', key);
           
           // Switch UI layout
           document.getElementById('lock-screen').style.display = 'none';
@@ -724,7 +724,7 @@
     }
 
     function handleLogout() {
-      sessionStorage.removeItem('nv_admin_key');
+      sessionStorage.removeItem('wi_admin_key');
       window.location.reload();
     }
 

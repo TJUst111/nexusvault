@@ -1,9 +1,9 @@
 // ═══════════════════════════════════════
-// NexusVault — API Client
+// Wininvest — API Client
 // Centralized HTTP client with JWT auth & Supabase support
 // ═══════════════════════════════════════
 
-const NexusVaultAPI = (() => {
+const WininvestAPI = (() => {
   let accessToken = null;
   let config = null;
   let supabaseClient = null;
@@ -196,7 +196,7 @@ const NexusVaultAPI = (() => {
           accessToken = data.data.accessToken;
           // Update stored user info
           if (data.data.user) {
-            sessionStorage.setItem('nv_user', JSON.stringify(data.data.user));
+            sessionStorage.setItem('wi_user', JSON.stringify(data.data.user));
           }
           return true;
         }
@@ -218,7 +218,7 @@ const NexusVaultAPI = (() => {
    */
   function handleAuthFailure() {
     accessToken = null;
-    sessionStorage.removeItem('nv_user');
+    sessionStorage.removeItem('wi_user');
     const path = window.location.pathname;
     if (!path.includes('login') && !path.includes('register') && !path.includes('index')) {
       window.location.href = '/login.html';
@@ -280,7 +280,7 @@ const NexusVaultAPI = (() => {
       }
     }
     clearToken();
-    sessionStorage.removeItem('nv_user');
+    sessionStorage.removeItem('wi_user');
     window.location.href = '/login.html';
   }
 
@@ -302,12 +302,12 @@ const NexusVaultAPI = (() => {
       accessToken = session.access_token;
 
       // Ensure local user profile is synced
-      if (!sessionStorage.getItem('nv_user')) {
+      if (!sessionStorage.getItem('wi_user')) {
         try {
           const profileRes = await get('/api/user/profile');
-          sessionStorage.setItem('nv_user', JSON.stringify(profileRes.data));
+          sessionStorage.setItem('wi_user', JSON.stringify(profileRes.data));
         } catch (e) {
-          sessionStorage.setItem('nv_user', JSON.stringify({
+          sessionStorage.setItem('wi_user', JSON.stringify({
             id: session.user.id,
             email: session.user.email,
             full_name: session.user.user_metadata?.full_name || 'User',
@@ -324,7 +324,7 @@ const NexusVaultAPI = (() => {
    */
   function getUser() {
     try {
-      return JSON.parse(sessionStorage.getItem('nv_user'));
+      return JSON.parse(sessionStorage.getItem('wi_user'));
     } catch {
       return null;
     }
@@ -350,4 +350,4 @@ const NexusVaultAPI = (() => {
 })();
 
 // Make available globally
-window.NexusVaultAPI = NexusVaultAPI;
+window.WininvestAPI = WininvestAPI;

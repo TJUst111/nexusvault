@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — Express Server Entry Point
+// Wininvest — Express Server Entry Point
 // ═══════════════════════════════════════
 import express from 'express';
 import cors from 'cors';
@@ -114,13 +114,13 @@ if (!process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`
     ╔══════════════════════════════════════╗
-    ║     NexusVault Server Running        ║
+    ║     Wininvest Server Running        ║
     ║     http://localhost:${PORT}            ║
     ║     Mode: ${usingDemo ? 'DEMO (in-memory)' : 'Production'}       ║
     ╚══════════════════════════════════════╝
     `);
     if (usingDemo) {
-      console.log('  📧 Demo Login: demo@nexusvault.io / demo1234');
+      console.log('  📧 Demo Login: demo@wininvest.io / demo1234');
       console.log('  💰 Starting balance: $100,000.00\n');
     }
   });

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — User Profile & Settings Routes
+// Wininvest — User Profile & Settings Routes
 // GET  /api/user/profile
 // PUT  /api/user/profile
 // PUT  /api/user/password

@@ -1,4 +1,4 @@
-// End-to-end API test for NexusVault
+// End-to-end API test for Wininvest
 const BASE = 'http://localhost:3000';
 
 async function test() {
@@ -17,7 +17,7 @@ async function test() {
   console.log('\n=== 2. LOGIN ===');
   const login = await (await fetch(`${BASE}/api/auth/login`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'demo@nexusvault.io', password: 'demo1234' })
+    body: JSON.stringify({ email: 'demo@wininvest.io', password: 'demo1234' })
   })).json();
   console.log('Login:', login.error ? 'FAIL - ' + login.message : 'OK - ' + login.data.user.email);
   token = login.data?.accessToken;
@@ -95,7 +95,7 @@ async function test() {
   for (const page of ['/', '/login.html', '/register.html', '/dashboard.html']) {
     const res = await fetch(`${BASE}${page}`);
     const html = await res.text();
-    const hasTitle = html.includes('<title>') && html.includes('NexusVault');
+    const hasTitle = html.includes('<title>') && html.includes('Wininvest');
     console.log(`  ${page}: ${res.status} ${hasTitle ? '✓ has title' : '✗ missing title'} (${html.length} bytes)`);
   }
 

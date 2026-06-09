@@ -7,8 +7,8 @@
 
   // ── Already logged in? Redirect ──
   (async () => {
-    if (typeof NexusVaultAPI !== 'undefined') {
-      const authed = await NexusVaultAPI.checkAuth();
+    if (typeof WininvestAPI !== 'undefined') {
+      const authed = await WininvestAPI.checkAuth();
       if (authed) {
         window.location.href = '/dashboard.html';
       }
@@ -168,11 +168,11 @@
       btn.disabled = true;
 
       try {
-        const result = await NexusVaultAPI.login(email, password);
+        const result = await WininvestAPI.login(email, password);
 
         if (result.data) {
-          NexusVaultAPI.setToken(result.data.accessToken);
-          sessionStorage.setItem('nv_user', JSON.stringify(result.data.user));
+          WininvestAPI.setToken(result.data.accessToken);
+          sessionStorage.setItem('wi_user', JSON.stringify(result.data.user));
           showMessage('Login successful! Redirecting...', 'success');
 
           setTimeout(() => {
@@ -244,7 +244,7 @@
       btn.disabled = true;
 
       try {
-        const result = await NexusVaultAPI.register(email, password, name);
+        const result = await WininvestAPI.register(email, password, name);
 
         if (result.data) {
           if (result.data.requiresVerification) {
@@ -252,8 +252,8 @@
             btn.classList.remove('loading');
             btn.disabled = false;
           } else {
-            NexusVaultAPI.setToken(result.data.accessToken);
-            sessionStorage.setItem('nv_user', JSON.stringify(result.data.user));
+            WininvestAPI.setToken(result.data.accessToken);
+            sessionStorage.setItem('wi_user', JSON.stringify(result.data.user));
             showMessage('Account created! Redirecting...', 'success');
 
             setTimeout(() => {

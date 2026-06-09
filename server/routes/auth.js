@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — Auth Routes
+// Wininvest — Auth Routes
 // POST /api/auth/register
 // POST /api/auth/login
 // POST /api/auth/refresh
@@ -97,10 +97,10 @@ router.post('/register', authLimiter, async (req, res) => {
             'Authorization': `Bearer ${process.env.RESEND_API_KEY}`
           },
           body: JSON.stringify({
-            from: 'NexusVault <noreply@nexusvault.io>',
+            from: 'Wininvest <noreply@wininvest.io>',
             to: [email],
-            subject: 'Verify your NexusVault Account',
-            html: `<p>Welcome to NexusVault, ${fullName}!</p>
+            subject: 'Verify your Wininvest Account',
+            html: `<p>Welcome to Wininvest, ${fullName}!</p>
                    <p>Please click the link below to verify your email address and activate your account:</p>
                    <p><a href="${verificationLink}">${verificationLink}</a></p>`
           })

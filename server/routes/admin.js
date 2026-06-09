@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — Admin Routes
+// Wininvest — Admin Routes
 // ═══════════════════════════════════════
 import { Router } from 'express';
 import fs from 'fs';
@@ -15,7 +15,7 @@ const CONFIG_PATH = path.join(__dirname, '../config/paymentMethods.json');
 
 // Middleware: Verify Admin Key
 function requireAdminKey(req, res, next) {
-  const adminKey = process.env.ADMIN_KEY || 'nexusvault-admin-secret-key-change-me';
+  const adminKey = process.env.ADMIN_KEY || 'wininvest-admin-secret-key-change-me';
   
   // Extract token from Authorization header or query parameter
   let token = req.headers.authorization || req.query.admin_key;

@@ -5,7 +5,7 @@
       "name": "Bitcoin",
       "symbol": "BTC",
       "network": "Bitcoin (BTC)",
-      "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+      "address": "bc1qlkk6q7zm655tda5rz8fj0wy2tcp5542a8nl593",
       "enabled": true,
       "color": "#F7931A",
       "icon": "btc"
@@ -15,7 +15,7 @@
       "name": "Ethereum",
       "symbol": "ETH",
       "network": "Ethereum (ERC20)",
-      "address": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+      "address": "0xd990FCD9a254FB0005e57A3b6d7A9BEf1F7167Fb",
       "enabled": true,
       "color": "#627EEA",
       "icon": "eth"
@@ -24,8 +24,8 @@
       "id": "usdt",
       "name": "Tether",
       "symbol": "USDT",
-      "network": "Tron (TRC20)",
-      "address": "TXk4PzV2d9Gefi2DMPTfTL5SLmv7DivfNa",
+      "network": "Ethereum (ERC20)",
+      "address": "0xd990FCD9a254FB0005e57A3b6d7A9BEf1F7167Fb",
       "enabled": true,
       "color": "#26A17B",
       "icon": "usdt"
@@ -35,7 +35,7 @@
       "name": "Solana",
       "symbol": "SOL",
       "network": "Solana (SPL)",
-      "address": "HN7cABFi4ED52y1y95a146c83a4c14ae5d62e11a",
+      "address": "AuZPhCnoxDrhcxDv2sU3a8VZyPaDV4tRdrd1BeDoDFNS",
       "enabled": true,
       "color": "#14F195",
       "icon": "sol"

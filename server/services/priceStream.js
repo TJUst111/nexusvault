@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — SSE Price Stream Service
+// Wininvest — SSE Price Stream Service
 // Broadcasts live price updates to clients
 // ═══════════════════════════════════════
 import { getMarketPrices, getLatestCachedPrices } from './coingecko.js';

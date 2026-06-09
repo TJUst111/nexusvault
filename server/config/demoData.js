@@ -1,17 +1,17 @@
 // ═══════════════════════════════════════
-// NexusVault — In-Memory Demo Data Store
+// Wininvest — In-Memory Demo Data Store
 // Used when Supabase is not configured
 // ═══════════════════════════════════════
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'nexusvault-demo-secret-key-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET || 'wininvest-demo-secret-key-change-in-production';
 
 // In-memory stores
-const users = new Map();
-const portfolios = new Map();
-const transactions = new Map();
-const watchlists = new Map();
+export const users = new Map();
+export const portfolios = new Map();
+export const transactions = new Map();
+export const watchlists = new Map();
 
 // Create a default demo user
 const demoUserId = 'demo-user-001';
@@ -19,7 +19,7 @@ const demoHash = bcrypt.hashSync('demo1234', 10);
 
 users.set(demoUserId, {
   id: demoUserId,
-  email: 'demo@nexusvault.io',
+  email: 'demo@wininvest.io',
   password_hash: demoHash,
   full_name: 'Demo Trader',
   settings: {

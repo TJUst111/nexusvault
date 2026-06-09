@@ -20,12 +20,15 @@
   let sseSource = null;
   let cachedPortfolio = null;
   let cachedHoldings = [];
+  let stocksInterval = null;
+  let activeHeroStockId = 'stock_sune';
+  let heroStockChartDays = 7;
 
   // ═══════════════════
   // AUTH GUARD
   // ═══════════════════
   async function checkAuth() {
-    const authed = await NexusVaultAPI.checkAuth();
+    const authed = await WininvestAPI.checkAuth();
     if (!authed) {
       window.location.href = '/login.html';
       return false;
@@ -48,7 +51,7 @@
   });
 
   function initUI() {
-    const user = NexusVaultAPI.getUser();
+    const user = WininvestAPI.getUser();
     if (user) {
       const initials = (user.full_name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
       document.getElementById('sidebar-avatar').textContent = initials;
@@ -58,7 +61,7 @@
       document.getElementById('topbar-username').textContent = esc(user.full_name || 'User');
     }
 
-    document.getElementById('logout-btn').addEventListener('click', () => NexusVaultAPI.logout());
+    document.getElementById('logout-btn').addEventListener('click', () => WininvestAPI.logout());
   }
 
   // ═══════════════════
@@ -79,6 +82,18 @@
     const navItem = document.querySelector(`.nav-item[data-view="${viewId}"]`);
     if (navItem) navItem.classList.add('active');
 
+    // Manage stocks live polling interval
+    if (viewId === 'stocks') {
+      if (!stocksInterval) {
+        stocksInterval = setInterval(updateStocksLive, 5000);
+      }
+    } else {
+      if (stocksInterval) {
+        clearInterval(stocksInterval);
+        stocksInterval = null;
+      }
+    }
+
     // Show target view
     const view = document.getElementById(`${viewId}-view`);
     if (view) {
@@ -89,6 +104,7 @@
       switch (viewId) {
         case 'dashboard': renderDashboard(); break;
         case 'markets': renderMarkets(); break;
+        case 'stocks': renderStocks(); break;
         case 'portfolio': renderPortfolio(); break;
         case 'deposit': renderDeposit(); break;
         case 'transactions': renderTransactions(); break;
@@ -211,7 +227,7 @@
         if (window.updateTradeSummary) window.updateTradeSummary();
 
         // 3. Update the chart in real time
-        const chart = typeof NexusCharts !== 'undefined' ? NexusCharts.getInstance('asset-chart') : null;
+        const chart = typeof WininvestCharts !== 'undefined' ? WininvestCharts.getInstance('asset-chart') : null;
         if (chart) {
           const datasets = chart.data.datasets;
           if (datasets && datasets.length > 0) {
@@ -406,9 +422,9 @@
     // Fetch data
     try {
       const [portfolioRes, holdingsRes, txnRes] = await Promise.all([
-        NexusVaultAPI.get('/api/portfolio'),
-        NexusVaultAPI.get('/api/portfolio/holdings'),
-        NexusVaultAPI.get('/api/transactions?limit=5')
+        WininvestAPI.get('/api/portfolio'),
+        WininvestAPI.get('/api/portfolio/holdings'),
+        WininvestAPI.get('/api/transactions?limit=5')
       ]);
 
       const p = portfolioRes.data;
@@ -482,8 +498,8 @@
         `).join('');
 
         // Allocation chart
-        if (typeof NexusCharts !== 'undefined') {
-          NexusCharts.createAllocationChart('dash-allocation-chart', {
+        if (typeof WininvestCharts !== 'undefined') {
+          WininvestCharts.createAllocationChart('dash-allocation-chart', {
             labels: holdings.map(h => h.asset_symbol),
             values: holdings.map(h => h.current_value || 0)
           });
@@ -542,15 +558,15 @@
           labels.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
           values.push(balance);
         }
-        if (typeof NexusCharts !== 'undefined') {
-          NexusCharts.createPortfolioChart(canvasId, { labels, values });
+        if (typeof WininvestCharts !== 'undefined') {
+          WininvestCharts.createPortfolioChart(canvasId, { labels, values });
         }
         return;
       }
 
       // Fetch charts for all assets in parallel
       const chartPromises = holdings.map(h => 
-        NexusVaultAPI.get(`/api/market/chart/${h.asset_id}?days=${days}`)
+        WininvestAPI.get(`/api/market/chart/${h.asset_id}?days=${days}`)
           .then(res => ({ asset_id: h.asset_id, quantity: parseFloat(h.quantity), prices: res.data.prices }))
           .catch(() => ({ asset_id: h.asset_id, quantity: parseFloat(h.quantity), prices: [] }))
       );
@@ -569,8 +585,8 @@
           labels.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
           values.push(balance + currentHoldingsValue);
         }
-        if (typeof NexusCharts !== 'undefined') {
-          NexusCharts.createPortfolioChart(canvasId, { labels, values });
+        if (typeof WininvestCharts !== 'undefined') {
+          WininvestCharts.createPortfolioChart(canvasId, { labels, values });
         }
         return;
       }
@@ -612,8 +628,8 @@
         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       });
 
-      if (typeof NexusCharts !== 'undefined') {
-        NexusCharts.createPortfolioChart(canvasId, { labels, values });
+      if (typeof WininvestCharts !== 'undefined') {
+        WininvestCharts.createPortfolioChart(canvasId, { labels, values });
       }
     } catch (err) {
       console.error('Failed to render portfolio chart:', err);
@@ -664,7 +680,7 @@
     try {
       let data;
       try {
-        const res = await NexusVaultAPI.get(`/api/market/prices?page=${page}&per_page=25`);
+        const res = await WininvestAPI.get(`/api/market/prices?page=${page}&per_page=25`);
         data = res.data;
       } catch {
         const res = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=25&page=${page}&sparkline=true&price_change_percentage=7d`);
@@ -703,11 +719,11 @@
       `;
     }).join('');
 
-    if (typeof NexusCharts !== 'undefined') {
+    if (typeof WininvestCharts !== 'undefined') {
       requestAnimationFrame(() => {
         data.forEach(coin => {
           if (coin.sparkline_in_7d?.price) {
-            NexusCharts.createSparkline(`mkt-spark-${coin.id}`, coin.sparkline_in_7d.price, (coin.price_change_percentage_7d_in_currency || 0) >= 0);
+            WininvestCharts.createSparkline(`mkt-spark-${coin.id}`, coin.sparkline_in_7d.price, (coin.price_change_percentage_7d_in_currency || 0) >= 0);
           }
         });
       });
@@ -727,6 +743,335 @@
   }
 
   // ═══════════════════
+  // STOCKS VIEW
+  // ═══════════════════
+  async function renderStocks() {
+    const view = document.getElementById('stocks-view');
+
+    view.innerHTML = `
+      <div class="page-header">
+        <h1 class="page-title">Stocks</h1>
+        <p class="page-subtitle">Interactive stock trading and market indices</p>
+      </div>
+
+      <div class="grid-2-1" style="margin-bottom:var(--space-6)">
+        <div class="chart-section">
+          <div class="chart-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-2)">
+            <div style="display:flex; align-items:center; gap:var(--space-3)">
+              <div id="hero-stock-icon" class="coin-icon-circle" style="background:var(--cyan); width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:var(--font-heading); font-weight:800; color:var(--bg-primary); font-size:var(--text-md)">SUNE</div>
+              <div>
+                <span class="chart-title" id="hero-stock-name">SUNation Energy, Inc.</span>
+                <div style="display:flex; align-items:center; gap:var(--space-2); margin-top:2px">
+                  <span class="mono" id="hero-stock-price" style="font-size:var(--text-lg); font-weight:700; color:var(--text-primary)">$0.00</span>
+                  <span class="mono" id="hero-stock-change" style="font-size:var(--text-sm); font-weight:600">+0.00%</span>
+                </div>
+              </div>
+            </div>
+            <div class="time-tabs" id="hero-stock-time-tabs">
+              <button class="time-tab" data-days="1">24H</button>
+              <button class="time-tab active" data-days="7">7D</button>
+              <button class="time-tab" data-days="30">1M</button>
+              <button class="time-tab" data-days="90">3M</button>
+              <button class="time-tab" data-days="365">1Y</button>
+            </div>
+          </div>
+          <div class="chart-container" style="height:300px; position:relative"><canvas id="hero-stock-chart"></canvas></div>
+        </div>
+
+        <div class="trade-panel" id="hero-trade-panel" style="display:flex; flex-direction:column; justify-content:space-between">
+          <div>
+            <h3 style="font-family:var(--font-heading); font-size:var(--text-base); color:var(--cyan); margin-bottom:var(--space-3)">Quick Trade</h3>
+            <div class="trade-tabs" style="margin-bottom:var(--space-4)">
+              <button class="trade-tab active-buy" id="hero-tab-buy" onclick="switchHeroTradeTab('buy')">Buy</button>
+              <button class="trade-tab" id="hero-tab-sell" onclick="switchHeroTradeTab('sell')">Sell</button>
+            </div>
+            <div class="trade-input-group">
+              <label>Amount (USD)</label>
+              <input type="number" class="trade-input" id="hero-trade-amount" placeholder="0.00" min="0" step="0.01" oninput="updateHeroTradeSummary()">
+            </div>
+            <div class="trade-summary" style="margin-top:var(--space-4)">
+              <div class="trade-summary-row"><span>Qty to Trade</span><span class="mono" id="hero-trade-qty">0</span></div>
+              <div class="trade-summary-row"><span>Total Cost</span><span class="mono" id="hero-trade-total">$0.00</span></div>
+            </div>
+          </div>
+          <button class="btn-buy" id="hero-trade-execute-btn" onclick="executeHeroTrade()" style="width:100%; margin-top:var(--space-4)">Buy SUNE</button>
+        </div>
+      </div>
+
+      <div class="data-table-wrapper" style="margin-bottom:var(--space-6)">
+        <div class="data-table-header"><span class="data-table-title">Available Stocks</span></div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Company</th>
+              <th>Price</th>
+              <th>24h Change</th>
+              <th>Market Cap</th>
+              <th>Volume</th>
+              <th style="text-align:center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="stocks-tbody">
+            <tr><td colspan="7" style="text-align:center;padding:var(--space-8)"><div class="skeleton" style="height:20px;width:200px;margin:0 auto"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-table-wrapper">
+        <div class="data-table-header">
+          <span class="data-table-title">Stock Market Quotes</span>
+        </div>
+        <div class="indices-grid" style="display:flex; flex-direction:column; gap:var(--space-6); padding:var(--space-4)" id="indices-container">
+          <div style="text-align:center;padding:var(--space-8)"><div class="skeleton" style="height:20px;width:200px;margin:0 auto"></div></div>
+        </div>
+      </div>
+    `;
+
+    // Load initial data and render chart
+    await updateStocksLive(true);
+    await renderHeroStockChart();
+
+    // Setup time tab listeners
+    document.querySelectorAll('#hero-stock-time-tabs .time-tab').forEach(tab => {
+      tab.addEventListener('click', async () => {
+        document.querySelectorAll('#hero-stock-time-tabs .time-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        heroStockChartDays = parseInt(tab.dataset.days);
+        await renderHeroStockChart();
+      });
+    });
+  }
+
+  async function renderHeroStockChart() {
+    const canvas = document.getElementById('hero-stock-chart');
+    if (!canvas) return;
+
+    try {
+      const res = await WininvestAPI.get(`/api/market/chart/${activeHeroStockId}?days=${heroStockChartDays}`);
+      const chartData = res.data;
+      if (chartData.prices && typeof WininvestCharts !== 'undefined') {
+        const prices = chartData.prices.map(p => p[1]);
+        const labels = chartData.prices.map(p => {
+          const d = new Date(p[0]);
+          if (heroStockChartDays <= 1) {
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          }
+          return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        });
+        const volumes = chartData.total_volumes ? chartData.total_volumes.map(v => v[1]) : [];
+        WininvestCharts.createAssetChart('hero-stock-chart', { prices, labels, volumes });
+      }
+    } catch (err) {
+      console.error('Failed to render hero stock chart:', err);
+    }
+  }
+
+  async function updateStocksLive(forceChartRefresh = false) {
+    if (currentView !== 'stocks') return;
+
+    try {
+      const [stocksRes, quotesRes] = await Promise.all([
+        WininvestAPI.get('/api/market/stocks'),
+        WininvestAPI.get('/api/market/stock-quotes')
+      ]);
+
+      const stocks = stocksRes.data || [];
+      const quotes = quotesRes.data || {};
+
+      // Find hero stock
+      const hero = stocks.find(s => s.id === activeHeroStockId);
+      if (hero) {
+        const heroName = document.getElementById('hero-stock-name');
+        const heroPrice = document.getElementById('hero-stock-price');
+        const heroChange = document.getElementById('hero-stock-change');
+        const heroIcon = document.getElementById('hero-stock-icon');
+        const heroExecuteBtn = document.getElementById('hero-trade-execute-btn');
+
+        if (heroName) heroName.textContent = esc(hero.name);
+        if (heroPrice) heroPrice.textContent = fmt$(hero.current_price);
+        if (heroChange) {
+          heroChange.textContent = fmtPct(hero.price_change_percentage_24h);
+          heroChange.className = 'mono ' + (hero.price_change_percentage_24h >= 0 ? 'text-positive' : 'text-negative');
+        }
+        if (heroIcon) {
+          heroIcon.textContent = hero.symbol;
+          heroIcon.style.background = hero.price_change_percentage_24h >= 0 ? 'var(--cyan)' : 'var(--red)';
+        }
+        if (heroExecuteBtn) {
+          heroExecuteBtn.textContent = `${heroTradeMode === 'buy' ? 'Buy' : 'Sell'} ${hero.symbol}`;
+        }
+
+        // Save active price for trade panels
+        const view = document.getElementById('stocks-view');
+        if (view) {
+          view._heroPrice = hero.current_price;
+          view._heroSymbol = hero.symbol;
+          view._heroName = hero.name;
+        }
+      }
+
+      // Render available stocks table
+      const tbody = document.getElementById('stocks-tbody');
+      if (tbody) {
+        tbody.innerHTML = stocks.map(stock => {
+          return `
+            <tr style="cursor:pointer" onclick="window.location.hash='markets/${stock.id}'">
+              <td><span class="badge badge-buy" style="font-family:var(--font-mono)">${stock.symbol}</span></td>
+              <td><span style="font-weight:600">${esc(stock.name)}</span></td>
+              <td class="mono live-stock-price" data-stock-id="${stock.id}">${fmt$(stock.current_price)}</td>
+              <td class="mono live-stock-change ${stock.price_change_percentage_24h >= 0 ? 'text-positive' : 'text-negative'}" data-stock-id="${stock.id}">${fmtPct(stock.price_change_percentage_24h)}</td>
+              <td class="mono live-stock-mcap" data-stock-id="${stock.id}">${fmtCompact(stock.market_cap)}</td>
+              <td class="mono live-stock-vol" data-stock-id="${stock.id}">${fmtCompact(stock.total_volume)}</td>
+              <td style="text-align:center">
+                <button class="btn-trade" onclick="event.stopPropagation(); selectHeroStock('${stock.id}')" style="margin-right:var(--space-2)">View</button>
+                <button class="btn-buy" onclick="event.stopPropagation(); window.location.hash='markets/${stock.id}'">Trade</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Render indices grouped tables
+      const indicesContainer = document.getElementById('indices-container');
+      if (indicesContainer) {
+        let indicesHTML = '';
+        const fmtVal = (val, dec = 2) => val.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        const fmtChg = (val, dec = 2) => (val >= 0 ? '+' : '') + fmtVal(val, dec);
+
+        for (const category of Object.keys(quotes)) {
+          const categoryList = quotes[category] || [];
+          indicesHTML += `
+            <div class="index-category" style="margin-bottom:var(--space-4)">
+              <h4 style="font-family:var(--font-heading); color:var(--cyan); text-transform:uppercase; font-size:var(--text-xs); margin-bottom:var(--space-3); display:flex; align-items:center; gap:var(--space-2)">
+                <span>${category}</span>
+              </h4>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Index</th>
+                    <th>Value</th>
+                    <th>Change</th>
+                    <th>Change %</th>
+                    <th>Open</th>
+                    <th>High</th>
+                    <th>Low</th>
+                    <th>Prev</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${categoryList.map(idx => {
+                    const dec = idx.id === 'dxy' ? 3 : 2;
+                    return `
+                      <tr>
+                        <td>
+                          <span style="font-size:var(--text-sm); font-weight:600; display:flex; align-items:center; gap:var(--space-2)">
+                            <span>${idx.icon}</span>
+                            <span>${esc(idx.symbol)}</span>
+                          </span>
+                        </td>
+                        <td class="mono" style="font-weight:600">${fmtVal(idx.value, dec)}</td>
+                        <td class="mono ${idx.change >= 0 ? 'text-positive' : 'text-negative'}">${fmtChg(idx.change, dec)}</td>
+                        <td class="mono ${idx.changePct >= 0 ? 'text-positive' : 'text-negative'}">${fmtPct(idx.changePct)}</td>
+                        <td class="mono" style="color:var(--text-muted)">${fmtVal(idx.open, dec)}</td>
+                        <td class="mono" style="color:var(--text-muted)">${fmtVal(idx.high, dec)}</td>
+                        <td class="mono" style="color:var(--text-muted)">${fmtVal(idx.low, dec)}</td>
+                        <td class="mono" style="color:var(--text-muted)">${fmtVal(idx.prev, dec)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+        indicesContainer.innerHTML = indicesHTML;
+      }
+    } catch (err) {
+      console.error('Failed to update stocks live data:', err);
+    }
+  }
+
+  // ── Hero Trade Functions (global) ──
+  let heroTradeMode = 'buy';
+  window.switchHeroTradeTab = (mode) => {
+    heroTradeMode = mode;
+    document.getElementById('hero-tab-buy').className = 'trade-tab' + (mode === 'buy' ? ' active-buy' : '');
+    document.getElementById('hero-tab-sell').className = 'trade-tab' + (mode === 'sell' ? ' active-sell' : '');
+    const btn = document.getElementById('hero-trade-execute-btn');
+    const view = document.getElementById('stocks-view');
+    btn.className = mode === 'buy' ? 'btn-buy' : 'btn-sell';
+    btn.textContent = `${mode === 'buy' ? 'Buy' : 'Sell'} ${view._heroSymbol || ''}`;
+  };
+
+  window.updateHeroTradeSummary = () => {
+    const view = document.getElementById('stocks-view');
+    const amount = parseFloat(document.getElementById('hero-trade-amount').value) || 0;
+    const price = view._heroPrice || 0;
+    const qty = price > 0 ? amount / price : 0;
+    document.getElementById('hero-trade-qty').textContent = fmtQty(qty);
+    document.getElementById('hero-trade-total').textContent = fmt$(amount);
+  };
+
+  window.executeHeroTrade = async () => {
+    const view = document.getElementById('stocks-view');
+    const amount = parseFloat(document.getElementById('hero-trade-amount').value);
+    if (!amount || amount <= 0) return showToast('Enter a valid amount', 'error');
+
+    const price = view._heroPrice || 0;
+    const quantity = price > 0 ? amount / price : 0;
+
+    try {
+      await WininvestAPI.post('/api/transactions', {
+        type: heroTradeMode,
+        asset_symbol: view._heroSymbol,
+        asset_id: activeHeroStockId,
+        asset_name: view._heroName,
+        quantity: quantity,
+        amount: amount
+      });
+      showToast(`${heroTradeMode === 'buy' ? 'Bought' : 'Sold'} ${fmtQty(quantity)} ${view._heroSymbol} for ${fmt$(amount)}`, 'success');
+      document.getElementById('hero-trade-amount').value = '';
+      window.updateHeroTradeSummary();
+
+      // Refresh portfolio caches immediately
+      try {
+        const [portfolioRes, holdingsRes] = await Promise.all([
+          WininvestAPI.get('/api/portfolio'),
+          WininvestAPI.get('/api/portfolio/holdings')
+        ]);
+        cachedPortfolio = portfolioRes.data;
+        cachedHoldings = holdingsRes.data;
+
+        // Update sidebar portfolio values
+        const sidebarVal = document.getElementById('sidebar-portfolio-value');
+        if (sidebarVal) sidebarVal.textContent = fmt$(cachedPortfolio.total_value);
+        const changeEl = document.getElementById('sidebar-portfolio-change');
+        if (changeEl) {
+          changeEl.textContent = fmtPct(cachedPortfolio.pnl_percentage);
+          changeEl.className = 'sidebar-portfolio-change ' + (cachedPortfolio.total_pnl >= 0 ? 'positive' : 'negative');
+        }
+      } catch (cacheErr) {
+        console.error('Failed to update cached portfolio:', cacheErr);
+      }
+    } catch (err) {
+      showToast(err.message || 'Trade failed', 'error');
+    }
+  };
+
+  window.selectHeroStock = async (stockId) => {
+    activeHeroStockId = stockId;
+    // Reset quick trade input
+    const amountInput = document.getElementById('hero-trade-amount');
+    if (amountInput) amountInput.value = '';
+    window.updateHeroTradeSummary();
+
+    // Trigger update and re-render chart
+    await updateStocksLive(true);
+    await renderHeroStockChart();
+  };
+
+  // ═══════════════════
   // ASSET DETAIL VIEW
   // ═══════════════════
   async function renderAssetDetail(coinId) {
@@ -740,8 +1085,8 @@
       let detail, chartData;
       try {
         const [dRes, cRes] = await Promise.all([
-          NexusVaultAPI.get(`/api/market/detail/${coinId}`),
-          NexusVaultAPI.get(`/api/market/chart/${coinId}?days=7`)
+          WininvestAPI.get(`/api/market/detail/${coinId}`),
+          WininvestAPI.get(`/api/market/chart/${coinId}?days=7`)
         ]);
         detail = dRes.data;
         chartData = cRes.data;
@@ -760,9 +1105,9 @@
       const image = detail.image?.large || detail.image?.small || '';
 
       view.innerHTML = `
-        <button class="btn-back" onclick="navigateTo('markets')">
+        <button class="btn-back" onclick="navigateTo('${coinId.startsWith('stock_') ? 'stocks' : 'markets'}')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-          Back to Markets
+          Back to ${coinId.startsWith('stock_') ? 'Stocks' : 'Markets'}
         </button>
         <div class="asset-detail-header">
           <img src="${image}" alt="${esc(detail.name)}" style="width:48px;height:48px;border-radius:50%">
@@ -830,7 +1175,7 @@
       `;
 
       // Render chart
-      if (chartData.prices && typeof NexusCharts !== 'undefined') {
+      if (chartData.prices && typeof WininvestCharts !== 'undefined') {
         const prices = chartData.prices.map(p => p[1]);
         const labels = chartData.prices.map(p => {
           const d = new Date(p[0]);
@@ -838,7 +1183,7 @@
         });
         const volumes = chartData.total_volumes ? chartData.total_volumes.map(v => v[1]) : [];
 
-        NexusCharts.createAssetChart('asset-chart', { prices, labels, volumes });
+        WininvestCharts.createAssetChart('asset-chart', { prices, labels, volumes });
       }
 
       // Time tab switching
@@ -850,14 +1195,14 @@
           try {
             let cd;
             try {
-              const r = await NexusVaultAPI.get(`/api/market/chart/${coinId}?days=${days}`);
+              const r = await WininvestAPI.get(`/api/market/chart/${coinId}?days=${days}`);
               cd = r.data;
             } catch {
               const r = await fetch(`https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=${days}`);
               cd = await r.json();
             }
-            if (cd.prices && typeof NexusCharts !== 'undefined') {
-              NexusCharts.createAssetChart('asset-chart', {
+            if (cd.prices && typeof WininvestCharts !== 'undefined') {
+              WininvestCharts.createAssetChart('asset-chart', {
                 prices: cd.prices.map(p => p[1]),
                 labels: cd.prices.map(p => new Date(p[0]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
                 volumes: cd.total_volumes ? cd.total_volumes.map(v => v[1]) : []
@@ -911,7 +1256,7 @@
     const quantity = price > 0 ? amount / price : 0;
 
     try {
-      await NexusVaultAPI.post('/api/transactions', {
+      await WininvestAPI.post('/api/transactions', {
         type: tradeMode,
         asset_symbol: view._assetSymbol,
         asset_id: view._assetId,
@@ -926,8 +1271,8 @@
       // Refresh portfolio caches immediately
       try {
         const [portfolioRes, holdingsRes] = await Promise.all([
-          NexusVaultAPI.get('/api/portfolio'),
-          NexusVaultAPI.get('/api/portfolio/holdings')
+          WininvestAPI.get('/api/portfolio'),
+          WininvestAPI.get('/api/portfolio/holdings')
         ]);
         cachedPortfolio = portfolioRes.data;
         cachedHoldings = holdingsRes.data;
@@ -989,8 +1334,8 @@
 
     try {
       const [pRes, hRes] = await Promise.all([
-        NexusVaultAPI.get('/api/portfolio'),
-        NexusVaultAPI.get('/api/portfolio/holdings')
+        WininvestAPI.get('/api/portfolio'),
+        WininvestAPI.get('/api/portfolio/holdings')
       ]);
       const p = pRes.data;
       const holdings = hRes.data;
@@ -1020,8 +1365,8 @@
           </tr>
         `).join('');
 
-        if (typeof NexusCharts !== 'undefined') {
-          NexusCharts.createAllocationChart('port-allocation-chart', {
+        if (typeof WininvestCharts !== 'undefined') {
+          WininvestCharts.createAllocationChart('port-allocation-chart', {
             labels: holdings.map(h => h.asset_symbol),
             values: holdings.map(h => h.current_value || 0)
           });
@@ -1071,7 +1416,7 @@
     try {
       let url = `/api/transactions?page=${page}&limit=15`;
       if (type) url += `&type=${type}`;
-      const res = await NexusVaultAPI.get(url);
+      const res = await WininvestAPI.get(url);
       const { transactions, pagination } = res.data;
 
       const tbody = document.getElementById('txn-tbody');
@@ -1120,7 +1465,7 @@
     `;
 
     try {
-      const res = await NexusVaultAPI.get('/api/watchlist');
+      const res = await WininvestAPI.get('/api/watchlist');
       const items = res.data;
 
       const grid = document.getElementById('watchlist-grid');
@@ -1154,7 +1499,7 @@
 
   window.removeFromWatchlist = async (assetId) => {
     try {
-      await NexusVaultAPI.delete(`/api/watchlist/${assetId}`);
+      await WininvestAPI.delete(`/api/watchlist/${assetId}`);
       showToast('Removed from watchlist', 'info');
       renderWatchlist();
     } catch { showToast('Failed to remove', 'error'); }
@@ -1185,7 +1530,7 @@
         try {
           let data;
           try {
-            const res = await NexusVaultAPI.get(`/api/market/search?q=${encodeURIComponent(q)}`);
+            const res = await WininvestAPI.get(`/api/market/search?q=${encodeURIComponent(q)}`);
             data = res.data;
           } catch {
             const res = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(q)}`);
@@ -1207,7 +1552,7 @@
 
   window.addToWatchlist = async (assetId, symbol, name) => {
     try {
-      await NexusVaultAPI.post('/api/watchlist', { asset_id: assetId, asset_symbol: symbol, asset_name: name });
+      await WininvestAPI.post('/api/watchlist', { asset_id: assetId, asset_symbol: symbol, asset_name: name });
       showToast(`${name} added to watchlist!`, 'success');
       document.getElementById('modal-overlay').classList.remove('open');
       renderWatchlist();
@@ -1222,7 +1567,7 @@
     view.innerHTML = '<div class="page-header"><h1 class="page-title">Settings</h1><p class="page-subtitle">Manage your account</p></div><div class="skeleton" style="height:200px"></div>';
 
     try {
-      const res = await NexusVaultAPI.get('/api/user/profile');
+      const res = await WininvestAPI.get('/api/user/profile');
       const user = res.data;
       const settings = user.settings || {};
 
@@ -1284,8 +1629,8 @@
     if (!name || !email) return showToast('Name and email are required', 'error');
 
     try {
-      const res = await NexusVaultAPI.put('/api/user/profile', { full_name: name, email });
-      sessionStorage.setItem('nv_user', JSON.stringify(res.data));
+      const res = await WininvestAPI.put('/api/user/profile', { full_name: name, email });
+      sessionStorage.setItem('wi_user', JSON.stringify(res.data));
       initUI();
       showToast('Profile updated!', 'success');
     } catch (err) { showToast(err.message || 'Update failed', 'error'); }
@@ -1297,7 +1642,7 @@
     if (!current || !newPw) return showToast('Both fields required', 'error');
 
     try {
-      await NexusVaultAPI.put('/api/user/password', { current_password: current, new_password: newPw });
+      await WininvestAPI.put('/api/user/password', { current_password: current, new_password: newPw });
       showToast('Password updated!', 'success');
       document.getElementById('settings-current-pw').value = '';
       document.getElementById('settings-new-pw').value = '';
@@ -1306,7 +1651,7 @@
 
   window.saveSetting = async (key, value) => {
     try {
-      await NexusVaultAPI.put('/api/user/settings', { [key]: value });
+      await WininvestAPI.put('/api/user/settings', { [key]: value });
     } catch { showToast('Failed to save setting', 'error'); }
   };
 
@@ -1324,8 +1669,8 @@
     `;
 
     try {
-      const methodsRes = await NexusVaultAPI.get('/api/payments/methods');
-      const historyRes = await NexusVaultAPI.get('/api/payments/deposits');
+      const methodsRes = await WininvestAPI.get('/api/payments/methods');
+      const historyRes = await WininvestAPI.get('/api/payments/deposits');
       
       const methods = methodsRes.data || [];
       const history = historyRes.data || [];
@@ -1533,7 +1878,7 @@
     }
 
     try {
-      const res = await NexusVaultAPI.post('/api/payments/deposit', {
+      const res = await WininvestAPI.post('/api/payments/deposit', {
         method_id: methodId,
         amount_usd: parseFloat(amountVal),
         tx_hash: hashVal

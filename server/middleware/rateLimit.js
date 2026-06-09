@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — Rate Limiting Middleware
+// Wininvest — Rate Limiting Middleware
 // ═══════════════════════════════════════
 import rateLimit from 'express-rate-limit';
 

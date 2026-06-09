@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════
--- NexusVault Database Schema
+-- Wininvest Database Schema
 -- Run this in Supabase SQL Editor
 -- ═══════════════════════════════════════
 

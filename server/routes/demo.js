@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — Demo Mode Routes
+// Wininvest — Demo Mode Routes
 // Handles ALL API routes when Supabase
 // is not configured (in-memory data)
 // ═══════════════════════════════════════
@@ -16,6 +16,8 @@ import {
   demoCreateDeposit, demoGetDeposits, demoGetAllDeposits, demoApproveDeposit, demoRejectDeposit
 } from '../config/demoData.js';
 import { apiError, apiSuccess, sanitize, isValidEmail, validatePassword } from '../utils/helpers.js';
+import { accrueInterestForUser } from '../utils/interest.js';
+import { getSimplePrices } from '../services/coingecko.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -49,7 +51,7 @@ function demoAuth(req, res, next) {
 }
 
 function demoRequireAdminKey(req, res, next) {
-  const adminKey = process.env.ADMIN_KEY || 'nexusvault-admin-secret-key-change-me';
+  const adminKey = process.env.ADMIN_KEY || 'wininvest-admin-secret-key-change-me';
   let token = req.headers.authorization || req.query.admin_key;
   if (token && token.startsWith('Bearer ')) {
     token = token.split(' ')[1];
@@ -121,18 +123,68 @@ export function mountDemoRoutes(app) {
   });
 
   // ═══ PORTFOLIO ═══
-  portfolio.get('/', demoAuth, (req, res) => {
+  portfolio.get('/', demoAuth, async (req, res) => {
+    await accrueInterestForUser(req.user.id);
     const data = demoGetPortfolio(req.user.id);
     if (!data) return apiError(res, 404, 'Portfolio not found');
+
+    const holdings = demoGetHoldings(req.user.id);
+    if (holdings && holdings.length > 0) {
+      const ids = holdings.map(h => h.asset_id).join(',');
+      try {
+        const prices = await getSimplePrices(ids);
+        let holdingsValue = 0;
+        let totalCost = 0;
+        holdings.forEach(h => {
+          const priceData = prices[h.asset_id];
+          const currentPrice = priceData ? priceData.usd : h.avg_buy_price;
+          holdingsValue += h.quantity * currentPrice;
+          totalCost += h.quantity * h.avg_buy_price;
+        });
+        data.holdings_value = holdingsValue;
+        data.total_value = data.balance + holdingsValue;
+        data.total_pnl = holdingsValue - totalCost;
+        data.pnl_percentage = totalCost > 0 ? (data.total_pnl / totalCost) * 100 : 0;
+      } catch (err) {
+        console.warn('Failed to enrich demo portfolio prices:', err);
+      }
+    }
     return apiSuccess(res, data);
   });
 
-  portfolio.get('/holdings', demoAuth, (req, res) => {
-    return apiSuccess(res, demoGetHoldings(req.user.id));
+  portfolio.get('/holdings', demoAuth, async (req, res) => {
+    await accrueInterestForUser(req.user.id);
+    const holdings = demoGetHoldings(req.user.id);
+    if (holdings && holdings.length > 0) {
+      const ids = holdings.map(h => h.asset_id).join(',');
+      try {
+        const prices = await getSimplePrices(ids);
+        const enriched = holdings.map(h => {
+          const priceData = prices[h.asset_id];
+          const currentPrice = priceData ? priceData.usd : h.avg_buy_price;
+          const currentValue = currentPrice * h.quantity;
+          const costBasis = h.avg_buy_price * h.quantity;
+          return {
+            ...h,
+            current_price: currentPrice,
+            price_change_24h: priceData ? priceData.usd_24h_change : 0,
+            current_value: currentValue,
+            cost_basis: costBasis,
+            pnl: currentValue - costBasis,
+            pnl_percentage: costBasis > 0 ? ((currentValue - costBasis) / costBasis) * 100 : 0
+          };
+        });
+        return apiSuccess(res, enriched);
+      } catch (err) {
+        console.warn('Failed to enrich demo holdings prices:', err);
+      }
+    }
+    return apiSuccess(res, holdings);
   });
 
   // ═══ TRANSACTIONS ═══
-  transactions.get('/', demoAuth, (req, res) => {
+  transactions.get('/', demoAuth, async (req, res) => {
+    await accrueInterestForUser(req.user.id);
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 15;
     const type = req.query.type || '';

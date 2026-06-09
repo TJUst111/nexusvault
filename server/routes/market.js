@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — Market API Routes
+// Wininvest — Market API Routes
 // GET /api/market/prices
 // GET /api/market/detail/:coinId
 // GET /api/market/chart/:coinId
@@ -12,6 +12,7 @@ import { marketLimiter } from '../middleware/rateLimit.js';
 import { apiError, apiSuccess } from '../utils/helpers.js';
 import { getMarketPrices, getCoinDetail, getCoinChart, getTrending, searchCoins, getSimplePrices } from '../services/coingecko.js';
 import { addClient } from '../services/priceStream.js';
+import { isStock, getStocksList, getStockDetail, getStockChart, getStockIndices } from '../services/stocks.js';
 
 const router = Router();
 
@@ -33,7 +34,13 @@ router.get('/prices', marketLimiter, async (req, res) => {
 // ── GET /api/market/detail/:coinId ──
 router.get('/detail/:coinId', marketLimiter, async (req, res) => {
   try {
-    const data = await getCoinDetail(req.params.coinId);
+    const { coinId } = req.params;
+    if (isStock(coinId)) {
+      const data = getStockDetail(coinId) || getStockDetail('stock_' + coinId.toLowerCase());
+      if (!data) return apiError(res, 404, 'Stock details not found');
+      return apiSuccess(res, data);
+    }
+    const data = await getCoinDetail(coinId);
     return apiSuccess(res, data);
   } catch (err) {
     console.error('Coin detail error:', err);
@@ -44,8 +51,14 @@ router.get('/detail/:coinId', marketLimiter, async (req, res) => {
 // ── GET /api/market/chart/:coinId ──
 router.get('/chart/:coinId', marketLimiter, async (req, res) => {
   try {
+    const { coinId } = req.params;
     const days = parseInt(req.query.days) || 7;
-    const data = await getCoinChart(req.params.coinId, days);
+    if (isStock(coinId)) {
+      const data = getStockChart(coinId, days) || getStockChart('stock_' + coinId.toLowerCase(), days);
+      if (!data) return apiError(res, 404, 'Stock chart not found');
+      return apiSuccess(res, data);
+    }
+    const data = await getCoinChart(coinId, days);
     return apiSuccess(res, data);
   } catch (err) {
     console.error('Chart data error:', err);
@@ -97,6 +110,28 @@ router.get('/simple', marketLimiter, async (req, res) => {
 // ── GET /api/market/stream (SSE) ──
 router.get('/stream', (req, res) => {
   addClient(res);
+});
+
+// ── GET /api/market/stocks ──
+router.get('/stocks', marketLimiter, (req, res) => {
+  try {
+    const stocks = getStocksList();
+    return apiSuccess(res, stocks);
+  } catch (err) {
+    console.error('Stocks list error:', err);
+    return apiError(res, 500, 'Failed to fetch stocks');
+  }
+});
+
+// ── GET /api/market/stock-quotes ──
+router.get('/stock-quotes', marketLimiter, (req, res) => {
+  try {
+    const quotes = getStockIndices();
+    return apiSuccess(res, quotes);
+  } catch (err) {
+    console.error('Stock quotes error:', err);
+    return apiError(res, 500, 'Failed to fetch stock quotes');
+  }
 });
 
 export default router;

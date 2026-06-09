@@ -4,7 +4,7 @@
 // Theme: Electric Cyan + Plasma Gold
 // ═══════════════════════════════════════
 
-const NexusCharts = (() => {
+const WininvestCharts = (() => {
   // Chart instance registry
   const _instances = {};
 
@@ -399,4 +399,4 @@ const NexusCharts = (() => {
 })();
 
 // Make available globally
-window.NexusCharts = NexusCharts;
+window.WininvestCharts = WininvestCharts;

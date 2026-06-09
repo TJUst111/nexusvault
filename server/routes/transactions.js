@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════
-// NexusVault — Transaction Routes
+// Wininvest — Transaction Routes
 // GET  /api/transactions
 // POST /api/transactions
 // ═══════════════════════════════════════
@@ -8,6 +8,7 @@ import { requireAuth } from '../middleware/auth.js';
 import supabase from '../config/database.js';
 import { apiError, apiSuccess, parsePagination, sanitize } from '../utils/helpers.js';
 import { getSimplePrices } from '../services/coingecko.js';
+import { accrueInterestForUser } from '../utils/interest.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -15,6 +16,7 @@ router.use(requireAuth);
 // ── GET /api/transactions ──
 router.get('/', async (req, res) => {
   try {
+    await accrueInterestForUser(req.user.id);
     const { page, limit, offset } = parsePagination(req.query);
     const type = req.query.type; // buy, sell, deposit, withdraw
     const startDate = req.query.start;

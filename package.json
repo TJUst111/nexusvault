@@ -1,7 +1,7 @@
 {
-  "name": "nexusvault",
+  "name": "wininvest",
   "version": "1.0.0",
-  "description": "NexusVault — Futuristic Crypto Investment Platform",
+  "description": "Wininvest — Futuristic Crypto Investment Platform",
   "type": "module",
   "scripts": {
     "dev": "node --watch server/index.js",
