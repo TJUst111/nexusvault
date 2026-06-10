@@ -329,7 +329,7 @@ const WininvestAPI = (() => {
     } else {
       if (!supabaseClient) throw new Error('Supabase client not initialized');
       const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + '/reset-password.html'
+        redirectTo: window.location.origin + '/reset-password'
       });
       if (error) throw error;
       return { success: true };

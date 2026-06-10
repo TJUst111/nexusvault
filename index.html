@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Wininvest — The future of digital asset management. Real-time analytics, smart portfolios, and institutional-grade security for crypto investors.">
   <title>Wininvest | The Future of Digital Asset Management</title>
+  <script>
+    // Handle redirect for password recovery or other auth hashes from Supabase
+    if (window.location.hash && (window.location.hash.includes('type=recovery') || (window.location.hash.includes('access_token=') && window.location.hash.includes('type=recovery')))) {
+      window.location.replace('/reset-password' + window.location.hash);
+    }
+  </script>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">

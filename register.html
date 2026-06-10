@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Create your Wininvest account — Start your crypto investment journey">
   <title>Create Account | Wininvest</title>
+  <script>
+    // Handle redirect for password recovery or other auth hashes from Supabase
+    if (window.location.hash && (window.location.hash.includes('type=recovery') || (window.location.hash.includes('access_token=') && window.location.hash.includes('type=recovery')))) {
+      window.location.replace('/reset-password' + window.location.hash);
+    }
+  </script>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
