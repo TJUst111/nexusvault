@@ -557,6 +557,10 @@
           <svg viewBox="0 0 24 24" width="24" height="24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" fill="currentColor"/></svg>
           Payment Methods
         </div>
+        <div class="nav-item" onclick="switchView('topup')">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" fill="currentColor"/></svg>
+          Top-Up User
+        </div>
       </div>
       
       <div class="sidebar-footer">
@@ -610,7 +614,8 @@
           </p>
           <div style="display: flex; gap: var(--space-4); flex-wrap: wrap;">
             <button onclick="switchView('deposits')" class="btn-admin" style="width: auto; padding: var(--space-3) var(--space-6);">Review Pending Deposits</button>
-            <button onclick="switchView('payments')" class="btn-admin" style="width: auto; padding: var(--space-3) var(--space-6); background: transparent; border: 1px solid var(--cyan); color: var(--cyan); box-shadow: none;">Configure Wallet Addresses</button>
+            <button onclick="switchView('topup')" class="btn-admin" style="width: auto; padding: var(--space-3) var(--space-6); background: rgba(0, 245, 255, 0.15); border: 1px solid var(--cyan); color: var(--cyan);">Top-Up User Account</button>
+            <button onclick="switchView('payments')" class="btn-admin" style="width: auto; padding: var(--space-3) var(--space-6); background: transparent; border: 1px solid var(--border); color: var(--text-secondary); box-shadow: none;">Configure Wallet Addresses</button>
           </div>
         </div>
       </div>
@@ -655,6 +660,87 @@
         
         <div class="config-grid" id="methods-config-container">
           <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- VIEW 4: Direct Account Top-Up -->
+      <div id="view-topup" class="view">
+        <div class="glass" style="padding: var(--space-6); margin-bottom: var(--space-6);">
+          <h2 style="font-family: var(--font-heading); font-size: var(--text-lg); margin-bottom: var(--space-2); color: var(--cyan)">Direct User Balance Credit</h2>
+          <p style="color: var(--text-secondary); font-size: var(--text-sm); margin-bottom: var(--space-6);">
+            Instantly add funds to any user wallet without requiring them to submit a deposit request. The balance will immediately be available for trading or withdrawal.
+          </p>
+
+          <form id="topup-form" onsubmit="handleTopupSubmit(event)" style="max-width: 650px;">
+            <div class="form-group" style="margin-bottom: var(--space-4);">
+              <label for="topup-email">User Email Address</label>
+              <input type="email" id="topup-email" list="users-datalist" class="form-input" placeholder="Type or select user email (e.g. user@example.com)" required autocomplete="off">
+              <datalist id="users-datalist"></datalist>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4);">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="topup-amount">Amount (USD)</label>
+                <input type="number" id="topup-amount" class="form-input" min="0.01" step="any" placeholder="0.00" required>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="topup-symbol">Credit Asset Type</label>
+                <select id="topup-symbol" class="form-input" style="background: var(--bg-input); color: #fff; cursor: pointer;">
+                  <option value="USD">USD Cash Balance</option>
+                  <option value="BTC">Bitcoin (BTC)</option>
+                  <option value="ETH">Ethereum (ETH)</option>
+                  <option value="USDT">Tether (USDT)</option>
+                  <option value="SOL">Solana (SOL)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Quick Amount Chips -->
+            <div style="display: flex; gap: var(--space-2); margin-bottom: var(--space-4); flex-wrap: wrap;">
+              <button type="button" onclick="setTopupAmount(100)" class="btn-action" style="padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary);">+$100</button>
+              <button type="button" onclick="setTopupAmount(250)" class="btn-action" style="padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary);">+$250</button>
+              <button type="button" onclick="setTopupAmount(500)" class="btn-action" style="padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary);">+$500</button>
+              <button type="button" onclick="setTopupAmount(1000)" class="btn-action" style="padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary);">+$1,000</button>
+              <button type="button" onclick="setTopupAmount(5000)" class="btn-action" style="padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary);">+$5,000</button>
+              <button type="button" onclick="setTopupAmount(10000)" class="btn-action" style="padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary);">+$10,000</button>
+            </div>
+
+            <div class="form-group" style="margin-bottom: var(--space-6);">
+              <label for="topup-note">Admin Note / Memo (Optional)</label>
+              <input type="text" id="topup-note" class="form-input" placeholder="e.g. Bank transfer confirmed, bonus credit">
+            </div>
+
+            <button type="submit" id="btn-submit-topup" class="btn-admin" style="width: auto; padding: var(--space-3) var(--space-8);">
+              Credit Account Now
+            </button>
+          </form>
+        </div>
+
+        <!-- Registered Users Overview -->
+        <div class="glass" style="padding: var(--space-6);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+            <h2 style="font-family: var(--font-heading); font-size: var(--text-lg); color: var(--cyan)">Registered Users & Balances</h2>
+            <button onclick="fetchAdminUsers()" class="btn-admin" style="width: auto; padding: var(--space-2) var(--space-4); font-size: var(--text-xs);">Refresh Users</button>
+          </div>
+          
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>User Details</th>
+                  <th>Current Balance</th>
+                  <th>Total Deposited</th>
+                  <th>Joined Date</th>
+                  <th>Quick Action</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: var(--space-6);">Loading registered users...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -754,17 +840,21 @@
       if (viewName === 'dashboard') activeIndex = 0;
       if (viewName === 'deposits') activeIndex = 1;
       if (viewName === 'payments') activeIndex = 2;
-      navItems[activeIndex].classList.add('active');
+      if (viewName === 'topup') activeIndex = 3;
+      if (navItems[activeIndex]) navItems[activeIndex].classList.add('active');
 
       // Update titles
       const titles = {
         dashboard: { title: 'Terminal Console', subtitle: 'Access global parameters and database transactions' },
         deposits: { title: 'Pending Deposits Ledger', subtitle: 'Review and verify manual cryptocurrency transfers' },
-        payments: { title: 'Gateway Configuration', subtitle: 'Manage active payout addresses and blockchains' }
+        payments: { title: 'Gateway Configuration', subtitle: 'Manage active payout addresses and blockchains' },
+        topup: { title: 'Direct Account Top-Up', subtitle: 'Manually credit user wallet balances and deposit ledgers' }
       };
 
-      document.getElementById('view-title').innerText = titles[viewName].title;
-      document.getElementById('view-subtitle').innerText = titles[viewName].subtitle;
+      if (titles[viewName]) {
+        document.getElementById('view-title').innerText = titles[viewName].title;
+        document.getElementById('view-subtitle').innerText = titles[viewName].subtitle;
+      }
 
       // Animate view transition
       anime({
@@ -787,6 +877,7 @@
       await fetchStats();
       await fetchDeposits();
       await fetchPaymentMethods();
+      await fetchAdminUsers();
     }
 
     async function fetchStats() {
@@ -977,6 +1068,128 @@
       } catch (err) {
         console.error(err);
         showToast('Network error saving configuration', 'error');
+      }
+    }
+
+    // ── Direct Top-Up & User Directory Functions ──
+    let globalUsers = [];
+
+    async function fetchAdminUsers() {
+      try {
+        const tbody = document.getElementById('users-table-body');
+        const datalist = document.getElementById('users-datalist');
+        if (!tbody) return;
+
+        const res = await fetch(`/api/admin/users?admin_key=${encodeURIComponent(adminToken)}`);
+        const result = await res.json();
+
+        if (result.error) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--red);">${result.message}</td></tr>`;
+          return;
+        }
+
+        globalUsers = result.data || [];
+        
+        // Populate datalist
+        if (datalist) {
+          datalist.innerHTML = globalUsers.map(u => 
+            `<option value="${u.email}">${u.full_name ? u.full_name + ' (' + u.email + ')' : u.email}</option>`
+          ).join('');
+        }
+
+        if (globalUsers.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-secondary); padding: var(--space-6);">No registered users found.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = globalUsers.map(u => {
+          const balanceStr = '$' + parseFloat(u.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
+          const depositedStr = '$' + parseFloat(u.total_deposited || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
+          const dateStr = u.created_at ? new Date(u.created_at).toLocaleDateString() : 'N/A';
+
+          return `
+            <tr>
+              <td>
+                <span style="font-weight: 600; color: #fff;">${u.full_name || 'User'}</span><br>
+                <small style="color: var(--cyan); font-family: var(--font-mono);">${u.email}</small>
+              </td>
+              <td style="font-family: var(--font-mono); color: var(--green); font-weight: 600;">${balanceStr}</td>
+              <td style="font-family: var(--font-mono); color: var(--text-secondary);">${depositedStr}</td>
+              <td>${dateStr}</td>
+              <td>
+                <button onclick="quickFillTopup('${u.email}')" class="btn-action" style="border: 1px solid var(--cyan); color: var(--cyan); padding: 4px 12px; border-radius: 4px;">Top-Up</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+      } catch (err) {
+        console.error('Error fetching admin users:', err);
+      }
+    }
+
+    function setTopupAmount(amt) {
+      const input = document.getElementById('topup-amount');
+      if (input) input.value = amt;
+    }
+
+    function quickFillTopup(email) {
+      switchView('topup');
+      const emailInput = document.getElementById('topup-email');
+      if (emailInput) {
+        emailInput.value = email;
+      }
+      setTimeout(() => {
+        document.getElementById('topup-amount')?.focus();
+      }, 100);
+    }
+
+    async function handleTopupSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('topup-email').value.trim();
+      const amount = parseFloat(document.getElementById('topup-amount').value);
+      const symbol = document.getElementById('topup-symbol').value;
+      const note = document.getElementById('topup-note').value.trim();
+      const btn = document.getElementById('btn-submit-topup');
+
+      if (!email) {
+        showToast('Please enter a user email', 'error');
+        return;
+      }
+      if (isNaN(amount) || amount <= 0) {
+        showToast('Please enter a valid positive amount', 'error');
+        return;
+      }
+
+      if (!confirm(`Are you sure you want to credit $${amount.toLocaleString('en-US', { minimumFractionDigits: 2 })} directly to ${email}?`)) {
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Processing Credit...';
+
+      try {
+        const res = await fetch(`/api/admin/topup?admin_key=${encodeURIComponent(adminToken)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, amount, asset_symbol: symbol, note })
+        });
+        const result = await res.json();
+
+        if (result.error) {
+          showToast(result.message || 'Failed to credit account', 'error');
+        } else {
+          showToast(result.message || 'Account successfully credited!', 'success');
+          document.getElementById('topup-amount').value = '';
+          document.getElementById('topup-note').value = '';
+          await refreshData();
+        }
+      } catch (err) {
+        console.error('Topup error:', err);
+        showToast('Network error processing topup', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Credit Account Now';
       }
     }
   </script>

@@ -350,6 +350,22 @@ export function mountDemoRoutes(app) {
     });
   });
 
+  admin.get('/users', demoRequireAdminKey, (req, res) => {
+    return apiSuccess(res, [
+      { id: 'usr_demo_1', email: 'demo@wininvest.io', full_name: 'Demo Trader', balance: 100000, total_deposited: 100000, created_at: new Date().toISOString() },
+      { id: 'usr_demo_2', email: 'test@trader.io', full_name: 'Test Trader', balance: 50000, total_deposited: 50000, created_at: new Date().toISOString() }
+    ]);
+  });
+
+  admin.post('/topup', demoRequireAdminKey, (req, res) => {
+    const { email, amount } = req.body;
+    const creditAmount = parseFloat(amount || 0);
+    return apiSuccess(res, {
+      message: `Successfully credited $${creditAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })} to ${email}`,
+      user: { email, new_balance: 100000 + creditAmount }
+    });
+  });
+
   // Mount all demo routes
   app.use('/api/auth', auth);
   app.use('/api/portfolio', portfolio);
