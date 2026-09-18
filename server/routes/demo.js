@@ -19,9 +19,17 @@ import { apiError, apiSuccess, sanitize, isValidEmail, validatePassword } from '
 import { accrueInterestForUser } from '../utils/interest.js';
 import { getSimplePrices } from '../services/coingecko.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const CONFIG_PATH = path.join(__dirname, '../config/paymentMethods.json');
+const getDirname = () => {
+  if (typeof __dirname !== 'undefined') return __dirname;
+  if (typeof import.meta !== 'undefined' && import.meta.url) {
+    try { return path.dirname(fileURLToPath(import.meta.url)); } catch (_) {}
+  }
+  return process.cwd();
+};
+const __dirname = getDirname();
+const CONFIG_PATH = fs.existsSync(path.join(__dirname, '../config/paymentMethods.json'))
+  ? path.join(__dirname, '../config/paymentMethods.json')
+  : path.join(process.cwd(), 'server/config/paymentMethods.json');
 
 
 const REFRESH_COOKIE = 'nv_refresh';

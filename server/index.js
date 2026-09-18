@@ -23,8 +23,14 @@ import adminRoutes from './routes/admin.js';
 
 dotenv.config();
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const getDirname = () => {
+  if (typeof __dirname !== 'undefined') return __dirname;
+  if (typeof import.meta !== 'undefined' && import.meta.url) {
+    try { return path.dirname(fileURLToPath(import.meta.url)); } catch (_) {}
+  }
+  return process.cwd();
+};
+const __dirname = getDirname();
 const ROOT = path.resolve(__dirname, '..');
 
 const app = express();
