@@ -110,7 +110,7 @@ app.use((err, req, res, next) => {
 });
 
 // ── Start Server ──
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && !process.env.NETLIFY && !process.env.AWS_LAMBDA_FUNCTION_NAME) {
   app.listen(PORT, () => {
     console.log(`
     ╔══════════════════════════════════════╗
