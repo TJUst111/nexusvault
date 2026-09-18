@@ -12,6 +12,14 @@ import { fileURLToPath } from 'url';
 import { usingDemo } from './config/database.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import marketRoutes from './routes/market.js';
+import { mountDemoRoutes } from './routes/demo.js';
+import authRoutes from './routes/auth.js';
+import portfolioRoutes from './routes/portfolio.js';
+import transactionRoutes from './routes/transactions.js';
+import watchlistRoutes from './routes/watchlist.js';
+import userRoutes from './routes/user.js';
+import paymentsRoutes from './routes/payments.js';
+import adminRoutes from './routes/admin.js';
 
 dotenv.config();
 
@@ -52,20 +60,11 @@ app.get('/api/config', (req, res) => {
 
 // ── Auth-dependent Routes: Demo or Supabase ──
 if (usingDemo) {
-  // Import and mount demo routes (in-memory data)
-  const { mountDemoRoutes } = await import('./routes/demo.js');
+  // Mount demo routes (in-memory data)
   mountDemoRoutes(app);
   console.log('  ✓ Demo mode routes mounted');
 } else {
   // Mount real Supabase-backed routes
-  const authRoutes = (await import('./routes/auth.js')).default;
-  const portfolioRoutes = (await import('./routes/portfolio.js')).default;
-  const transactionRoutes = (await import('./routes/transactions.js')).default;
-  const watchlistRoutes = (await import('./routes/watchlist.js')).default;
-  const userRoutes = (await import('./routes/user.js')).default;
-  const paymentsRoutes = (await import('./routes/payments.js')).default;
-  const adminRoutes = (await import('./routes/admin.js')).default;
-
   app.use('/api/auth', authRoutes);
   app.use('/api/portfolio', portfolioRoutes);
   app.use('/api/transactions', transactionRoutes);
