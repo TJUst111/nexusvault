@@ -59,8 +59,8 @@ app.use('/api/market', marketRoutes);
 app.get('/api/config', (req, res) => {
   res.json({
     usingDemo,
-    supabaseUrl: process.env.SUPABASE_URL || '',
-    supabaseAnonKey: process.env.SUPABASE_ANON_KEY || ''
+    supabaseUrl: (process.env.SUPABASE_URL || '').trim(),
+    supabaseAnonKey: (process.env.SUPABASE_ANON_KEY || '').trim()
   });
 });
 
