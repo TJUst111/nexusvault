@@ -114,16 +114,20 @@ const WininvestAPI = (() => {
       return post('/api/auth/register', { email, password, full_name: fullName });
     } else {
       if (!supabaseClient) throw new Error('Supabase client not initialized');
-      const { data, error } = await supabaseClient.auth.signUp({
+
+      // Create and auto-confirm user via backend to avoid Supabase SMTP rate-limit/delivery errors
+      const regRes = await post('/api/auth/register', {
         email,
         password,
-        options: {
-          data: {
-            full_name: fullName
-          }
-        }
+        full_name: fullName
       });
+
+      // Immediately sign in to establish a live Supabase session
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) throw error;
+
+      setToken(data.session.access_token);
+
       return {
         data: {
           user: {
@@ -131,8 +135,8 @@ const WininvestAPI = (() => {
             email: data.user.email,
             full_name: fullName
           },
-          accessToken: data.session?.access_token || null,
-          requiresVerification: !data.session
+          accessToken: data.session.access_token,
+          requiresVerification: false
         }
       };
     }

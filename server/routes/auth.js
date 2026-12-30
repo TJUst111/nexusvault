@@ -26,7 +26,47 @@ const COOKIE_OPTS = {
 // ── POST /api/auth/register ──
 router.post('/register', authLimiter, async (req, res) => {
   if (!usingDemo) {
-    return apiError(res, 400, 'Authentication is managed directly via Supabase Auth.');
+    try {
+      const email = sanitize(req.body.email).toLowerCase();
+      const fullName = sanitize(req.body.full_name || req.body.fullName);
+      const password = req.body.password;
+
+      if (!email || !isValidEmail(email)) {
+        return apiError(res, 400, 'Valid email is required');
+      }
+      if (!fullName || fullName.length < 2) {
+        return apiError(res, 400, 'Full name is required (min 2 characters)');
+      }
+      if (!password || password.length < 6) {
+        return apiError(res, 400, 'Password must be at least 6 characters');
+      }
+
+      const { data, error } = await supabase.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: fullName }
+      });
+
+      if (error) {
+        const msg = error.message || 'Registration failed';
+        if (msg.toLowerCase().includes('already been registered') || msg.toLowerCase().includes('already exists') || error.code === 'email_exists') {
+          return apiError(res, 409, 'An account with this email already exists');
+        }
+        return apiError(res, error.status || 400, msg);
+      }
+
+      return apiSuccess(res, {
+        user: {
+          id: data.user.id,
+          email: data.user.email,
+          full_name: fullName
+        }
+      }, 201);
+    } catch (err) {
+      console.error('Supabase register error:', err);
+      return apiError(res, 500, 'Registration failed. Please try again.');
+    }
   }
   try {
     const email = sanitize(req.body.email).toLowerCase();
